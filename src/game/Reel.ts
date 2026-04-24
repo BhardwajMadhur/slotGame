@@ -3,35 +3,32 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { GameConfig } from "../config/GameConfig";
 
+type ReelConfig = {
+  x: number;
+  width: number;
+  height: number;
+  symbolSize: number;
+  symbolTextures: Texture[];
+};
+
 export class Reel {
-  public container: Container = new Container();
+  public readonly container = new Container();
 
-  private symbolContainer: Container = new Container();
-  private symbols: Sprite[] = [];
+  private readonly symbolContainer = new Container();
+  private readonly symbols: Sprite[] = [];
+  private readonly textures: Texture[];
+  private readonly symbolSize: number;
+  private readonly reelHeight: number;
+  private readonly totalHeight: number;
 
-  private textures: Texture[];
+  private speed = 0;
+  private isSpinning = false;
+  private scrollY = 0;
+  private stopDistance = 0;
+  private isStoppingPhase = false;
 
-  private speed: number = 0;
-  private isSpinning: boolean = false;
-  private stopping: boolean = false;
-
-  private scrollY: number = 0;
-
-  private symbolSize: number;
-  private reelHeight: number;
-  private totalHeight: number;
-  private stopDistance: number = 0;
-  private stoppingPhase: boolean = false;
-
-  constructor(config: {
-    x: number;
-    width: number;
-    height: number;
-    symbolSize: number;
-    symbolTextures: Texture[];
-  }) {
+  constructor(config: ReelConfig) {
     this.container.x = config.x;
-
     this.symbolSize = config.symbolSize;
     this.reelHeight = config.height;
     this.textures = config.symbolTextures;
@@ -44,7 +41,7 @@ export class Reel {
     this.totalHeight = this.symbols.length * this.symbolSize;
   }
 
-  private createMask(width: number, height: number) {
+  private createMask(width: number, height: number): void {
     const mask = new Graphics()
       .rect(0, 0, width, height)
       .fill(0xffffff);
@@ -53,85 +50,86 @@ export class Reel {
     this.symbolContainer.mask = mask;
   }
 
-  private createSymbols() {
-    const total = GameConfig.rows + GameConfig.reel.extraSymbols;
+  private createSymbols(): void {
+    const totalSymbols = GameConfig.rows + GameConfig.reel.extraSymbols;
 
-    for (let i = 0; i < total; i++) {
-      const texture =
-        this.textures[Math.floor(Math.random() * this.textures.length)];
-
-      const sprite = new Sprite(texture);
-
-      sprite.width = this.symbolSize;
-      sprite.height = this.symbolSize;
-
-      sprite.y = i * this.symbolSize;
+    for (let index = 0; index < totalSymbols; index++) {
+      const sprite = new Sprite(this.getRandomTexture());
+      this.positionSymbol(sprite, index);
 
       this.symbolContainer.addChild(sprite);
       this.symbols.push(sprite);
     }
   }
 
+  private positionSymbol(sprite: Sprite, index: number): void {
+    sprite.width = this.symbolSize;
+    sprite.height = this.symbolSize;
+    sprite.y = index * this.symbolSize;
+  }
 
-  public start() {
+  private getRandomTexture(): Texture {
+    const randomIndex = Math.floor(Math.random() * this.textures.length);
+    return this.textures[randomIndex];
+  }
+
+  public start(): void {
     this.speed = GameConfig.spin.startSpeed;
     this.isSpinning = true;
-    this.stopping = false;
+    this.stopDistance = 0;
+    this.isStoppingPhase = false;
   }
 
-  public stop() {
-    this.stopping = true;
-
+  public stop(): void {
     const remainder = this.scrollY % this.symbolSize;
     this.stopDistance = this.symbolSize - remainder;
-
-    this.stoppingPhase = true;
+    this.isStoppingPhase = true;
   }
 
-  public update(delta: number) {
-    if (!this.isSpinning) return;
-    this.scrollY += this.speed * delta;
-    this.symbolContainer.y = this.scrollY;
-
-    this.recycleSymbols();
-
-    if (this.stoppingPhase) {
-
-      const moveAmount = this.speed * delta;
-
-      this.stopDistance -= moveAmount;
-
-      if (this.stopDistance <= 0) {
-
-        this.scrollY += this.stopDistance;
-
-        this.symbolContainer.y = this.scrollY;
-
-        this.speed = 0;
-        this.isSpinning = false;
-        this.stopping = false;
-        this.stoppingPhase = false;
-
-      } else {
-        this.speed *= GameConfig.spin.decelerationFactor;
-      }
+  public update(delta: number): void {
+    if (!this.isSpinning) {
+      return;
     }
 
+    const moveAmount = this.speed * delta;
+
+    this.scrollY += moveAmount;
+    this.symbolContainer.y = this.scrollY;
+    this.recycleSymbols();
+
+    if (!this.isStoppingPhase) {
+      return;
+    }
+
+    this.stopDistance -= moveAmount;
+
+    if (this.stopDistance <= 0) {
+      this.scrollY += this.stopDistance;
+      this.symbolContainer.y = this.scrollY;
+      this.finishSpin();
+      return;
+    }
+
+    this.speed *= GameConfig.spin.decelerationFactor;
   }
 
+  private finishSpin(): void {
+    this.speed = 0;
+    this.isSpinning = false;
+    this.stopDistance = 0;
+    this.isStoppingPhase = false;
+  }
 
-  private recycleSymbols() {
+  private recycleSymbols(): void {
     for (const symbol of this.symbols) {
       const globalY = symbol.y + this.scrollY;
 
       if (globalY >= this.reelHeight) {
         symbol.y -= this.totalHeight;
-        symbol.texture =
-          this.textures[Math.floor(Math.random() * this.textures.length)];
+        symbol.texture = this.getRandomTexture();
       }
     }
   }
-
 
   public get spinning(): boolean {
     return this.isSpinning;
