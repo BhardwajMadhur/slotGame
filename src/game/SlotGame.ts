@@ -68,8 +68,8 @@ export class SlotGame {
 
   private createSpinButton(): void {
     this.spinButton = new SpinButton(this.handleSpin);
-    this.spinButton.x = 560;
-    this.spinButton.y = 600;
+    this.spinButton.x = 1170;
+    this.spinButton.y = 360;
     this.gameContainer.addChild(this.spinButton);
   }
 

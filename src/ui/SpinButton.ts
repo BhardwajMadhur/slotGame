@@ -7,13 +7,13 @@ import * as PIXI from "pixi.js";
 
     const bg = new PIXI.Graphics();
     bg.beginFill(0xff0000);
-    bg.drawRoundedRect(0, 0, 150, 60, 10);
+    bg.circle(0, 0, 75);
     bg.endFill();
 
     const label = new PIXI.Text("SPIN", { fill: 0xffffff, fontSize: 24 });
     label.anchor.set(0.5);
-    label.x = 75;
-    label.y = 30;
+    label.x = 0;
+    label.y = 0;
 
     this.addChild(bg, label);
 

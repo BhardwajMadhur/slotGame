@@ -18,6 +18,7 @@ export class Reel {
   private readonly symbols: Sprite[] = [];
   private readonly textures: Texture[];
   private readonly symbolSize: number;
+  private readonly symbolWidth: number;
   private readonly reelHeight: number;
   private readonly totalHeight: number;
 
@@ -32,7 +33,7 @@ export class Reel {
     this.symbolSize = config.symbolSize;
     this.reelHeight = config.height;
     this.textures = config.symbolTextures;
-
+    this.symbolWidth = config.width;
     this.container.addChild(this.symbolContainer);
 
     this.createMask(config.width, config.height);
@@ -63,7 +64,7 @@ export class Reel {
   }
 
   private positionSymbol(sprite: Sprite, index: number): void {
-    sprite.width = this.symbolSize;
+    sprite.width = this.symbolWidth;
     sprite.height = this.symbolSize;
     sprite.y = index * this.symbolSize;
   }

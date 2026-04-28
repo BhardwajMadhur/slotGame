@@ -5,9 +5,9 @@ export const GameConfig = {
   designWidth: 1280,
   designHeight: 720,
   reel: {
-    width: 150,
+    width: 180,
     symbolSize: 150,
-    gap: 10,
+    gap: 0,
     extraSymbols: 3
   },
 
